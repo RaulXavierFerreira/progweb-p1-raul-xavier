@@ -10,13 +10,35 @@ import { aviso } from './ui/aviso.js';
 const alunosStore = criarStore({
   status: 'carregando', // 'carregando' | 'erro' | 'vazio' | 'sucesso'
   alunos: [],
+  busca: '',
   erro: null,
   editandoId: null,
   salvando: false,
 });
 
-// Toda vez que o estado mudar, a view redesenha.
-alunosStore.assinar(alunoView.render);
+// Toda vez que o estado mudar, filtra pela busca e redesenha a view.
+alunosStore.assinar((estado) => {
+  const termo = estado.busca.trim().toLowerCase();
+  const alunosFiltrados = termo
+    ? estado.alunos.filter(
+        (a) =>
+          a.nome.toLowerCase().includes(termo) ||
+          String(a.cpf).toLowerCase().includes(termo)
+      )
+    : estado.alunos;
+
+  const status =
+    estado.status === 'sucesso' && alunosFiltrados.length === 0
+      ? 'vazio'
+      : estado.status;
+
+  alunoView.render({ ...estado, status, alunos: alunosFiltrados });
+});
+
+// Escuta o campo de busca do index.html
+document.getElementById('busca-cliente')?.addEventListener('input', (e) => {
+  alunosStore.set({ busca: e.target.value });
+});
 
 async function carregarAlunos() {
   alunosStore.set({ status: 'carregando', erro: null });
@@ -66,6 +88,8 @@ async function removerAluno(id) {
     aviso.sucesso('Aluno removido.');
     if (alunosStore.get().editandoId === id) cancelarEdicaoAluno();
     await carregarAlunos();
+    // Foco lógico após remoção (requisito de SPA)
+    document.getElementById('busca-cliente')?.focus();
   } catch (e) {
     aviso.erro(e.message);
   }
