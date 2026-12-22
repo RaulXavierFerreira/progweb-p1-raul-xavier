@@ -18,10 +18,12 @@ const origensPermitidas = [
 app.use(cors({
   origin: origensPermitidas,
 }));
+app.use(express.json()); // <-- ESSENCIAL para o Express ler req.body
+app.use(logger);
 
 // --- Health check ---
 app.get('/', (req, res) => {
-  res.json({ api: 'Backend', versao: '1.0.0', rotas: ['/aluno', '/matricula'] }); 
+  res.json({ api: 'Backend', versao: '1.0.0', rotas: ['/aluno', '/matriculas'] });
 });
 
 // --- Rotas ---
